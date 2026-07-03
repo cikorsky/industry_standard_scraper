@@ -1,10 +1,10 @@
 """
 行业标准爬虫 - 主模块
 """
+from __future__ import annotations
 import asyncio
 from pathlib import Path
 from typing import List, Dict, Optional, Tuple
-from playwright.sync_api import sync_playwright, Page, Browser, Download
 from utils import (
     setup_logger, 
     random_delay, 
@@ -24,8 +24,7 @@ from config import (
     PAGE_SIZE,
     CAPTCHA_CONFIG,
 )
-from captcha_solver import CaptchaSolver
-from data_processor import DataProcessor
+from cli_options import apply_args_to_config, parse_args
 
 logger = setup_logger("scraper")
 
@@ -34,8 +33,11 @@ class IndustryStandardScraper:
     
     def __init__(self):
         """初始化爬虫"""
-        self.browser: Optional[Browser] = None
-        self.page: Optional[Page] = None
+        from captcha_solver import CaptchaSolver
+        from data_processor import DataProcessor
+
+        self.browser = None
+        self.page = None
         self.data_processor = DataProcessor()
         self.captcha_solver = CaptchaSolver(use_manual=CAPTCHA_CONFIG["use_manual"])
         
@@ -46,14 +48,18 @@ class IndustryStandardScraper:
         """启动浏览器"""
         logger.info("正在启动浏览器...")
         
+        from playwright.sync_api import sync_playwright
+
         self.playwright = sync_playwright().start()
         self.browser = self.playwright.chromium.launch(
-            headless=BROWSER_CONFIG["headless"]
+            headless=BROWSER_CONFIG["headless"],
+            args=BROWSER_CONFIG.get("args", []),
         )
-        
+
         context = self.browser.new_context(
             viewport=BROWSER_CONFIG["viewport"],
-            user_agent=None,  # 使用默认User-Agent
+            user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+            locale="zh-CN",
         )
         
         self.page = context.new_page()
@@ -106,24 +112,22 @@ class IndustryStandardScraper:
             if FILTER_CONFIG.get("industry_code"):
                 code = FILTER_CONFIG["industry_code"]
                 logger.info(f"应用行业代码筛选: {code}")
-                
-                # 优先尝试通过 onclick 代码查找
-                # 行业代码的 onclick 通常是 searchByIndustry('AQ')
-                code_link = self.page.query_selector(f"[onclick*=\"searchByIndustry('{code}')\"]")
-                
-                if not code_link:
-                     # 回退到文本匹配
-                     # 尝试2: 使用正则匹配开头的代码 (放宽条件,不强制空格)
-                     code_link = self.page.query_selector(f"text=/^{code}/")
-                
-                if not code_link:
-                     # 尝试3: 查找 .industry-code 元素 (最稳健的方式)
-                     # 直接点击这个代码元素通常也能触发（事件冒泡）
-                     code_link = self.page.query_selector(f".industry-code:text-is('{code}')")
 
-                if code_link:
-                    code_link.click()
-                    self.page.wait_for_timeout(2000)
+                industry_applied = self._apply_industry_code_filter_new(code)
+
+                if not industry_applied:
+                    # 回退: 旧版网站 onclick 方式
+                    code_link = self.page.query_selector(f"[onclick*=\"searchByIndustry('{code}')\"]")
+                    if not code_link:
+                        code_link = self.page.query_selector(f"text=/^{code}/")
+                    if not code_link:
+                        code_link = self.page.query_selector(f".industry-code:text-is('{code}')")
+                    if code_link:
+                        code_link.click()
+                        self.page.wait_for_timeout(2000)
+                        industry_applied = True
+
+                if industry_applied:
                     logger.info(f"已选择行业代码: {code}")
                 else:
                     logger.warning(f"未找到行业代码: {code}")
@@ -159,6 +163,69 @@ class IndustryStandardScraper:
             
         except Exception as e:
             logger.error(f"应用筛选条件失败: {e}")
+            return False
+
+    def _get_codes_area_text(self) -> str:
+        """获取行业代码区域的文本内容，用于调试"""
+        try:
+            return self.page.evaluate("""() => {
+                const area = document.getElementById('codes-area');
+                return area ? area.innerText : '';
+            }""")
+        except:
+            return ""
+
+    def _apply_industry_code_filter_new(self, code: str) -> bool:
+        """
+        新版行业代码筛选 (2025年网站改版后)
+        流程: 点击字母 → 展开行业列表 → 点击具体行业代码
+        """
+        first_letter = code[0]  # DL→D, NB→N
+
+        try:
+            # 1) 点击字母筛选
+            alpha_span = self.page.query_selector(
+                f'#codes-div span.code[val="{first_letter}"]'
+            )
+            if alpha_span:
+                alpha_span.click()
+                self.page.wait_for_timeout(800)
+            else:
+                logger.warning(f"未找到字母 {first_letter}")
+
+            # 2) 通过 JS 查找行业代码 div 并点击 (更可靠)
+            clicked = self.page.evaluate(f"""() => {{
+                const area = document.getElementById('codes-area');
+                if (!area) return false;
+                const divs = area.querySelectorAll('.trade-div');
+                for (const div of divs) {{
+                    const title = div.getAttribute('title') || '';
+                    if (title.startsWith('{code} ') || title.startsWith('{code}）')) {{
+                        div.click();
+                        return true;
+                    }}
+                }}
+                // 降级: 通过 span.trade-no 查找
+                for (const div of divs) {{
+                    const span = div.querySelector('.trade-no');
+                    if (span && span.textContent.trim() === '{code}') {{
+                        div.click();
+                        return true;
+                    }}
+                }}
+                return false;
+            }}""")
+
+            if clicked:
+                self.page.wait_for_timeout(3000)
+                logger.info(f"新版筛选: 已点击 {code}")
+                return True
+
+            logger.warning(f"新版筛选: 未在 #codes-area 中找到 {code}")
+            return False
+
+        except Exception as e:
+            logger.warning(f"新版筛选异常: {e}")
             return False
 
     def set_page_size(self) -> None:
@@ -740,8 +807,10 @@ class IndustryStandardScraper:
         finally:
             self.close_browser()
 
-def main():
+def main(argv=None):
     """主函数"""
+    args = parse_args(argv)
+    apply_args_to_config(args)
     scraper = IndustryStandardScraper()
     scraper.run()
 

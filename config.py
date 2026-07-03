@@ -5,13 +5,13 @@
 # ==================== 筛选条件配置 ====================
 FILTER_CONFIG = {
     # 部委筛选 (None表示不筛选)
-    "department": "国家市场监督管理总局",  # 示例: "应急管理部", None
-    
+    "department": None,  # 示例: "应急管理部", None
+
     # 行业代码筛选 (None表示不筛选)
-    "industry_code": None,  # 示例: "AQ", "GA", None
-    
+    "industry_code": "CH",  # 示例: "AQ", "GA", None
+
     # 标准状态筛选
-    "status": "现行",  # 示例: "现行", "废止", None
+    "status": None,  # 示例: "现行", "废止", None
 }
 
 # ==================== 爬取控制配置 ====================
@@ -51,6 +51,13 @@ BROWSER_CONFIG = {
         "width": 1920,
         "height": 1080,
     },
+    # 浏览器启动参数 (反爬检测规避)
+    "args": [
+        "--no-sandbox",
+        "--disable-blink-features=AutomationControlled",
+        "--disable-web-security",
+        "--disable-features=IsolateOrigins,site-per-process",
+    ],
 }
 
 # ==================== 路径配置 ====================
@@ -61,8 +68,8 @@ PDF_DIR = os.path.join(OUTPUT_DIR, "pdfs")
 LOG_DIR = os.path.join(BASE_DIR, "logs")
 
 # 输出文件名
-EXCEL_OUTPUT = os.path.join(OUTPUT_DIR, "standards.xlsx")
-LOG_FILE = os.path.join(LOG_DIR, "scraper.log")
+EXCEL_OUTPUT = os.path.join(OUTPUT_DIR, "ch_standards.xlsx")
+LOG_FILE = os.path.join(LOG_DIR, "ch_scraper.log")
 
 # ==================== URL配置 ====================
 BASE_URL = "https://hbba.sacinfo.org.cn"

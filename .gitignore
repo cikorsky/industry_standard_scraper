@@ -1,50 +1,39 @@
-# Python
+# Python caches
 __pycache__/
 *.py[cod]
 *$py.class
-*.so
-.Python
-env/
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
 
-# Virtual Environment
+# Virtual environments
+.venv/
 venv/
-venv*/
-ENV/
+venv_*/
 env/
-venv_py313/
 
-# Project Output (IMPORTANT)
-output/
-logs/
-*.log
-*.xlsx
-*.csv
-*.pdf
-
-# IDE & System
+# Local OS/editor files
+.DS_Store
 .idea/
 .vscode/
-.DS_Store
-*.swp
-.gemini/
 
-# Browser
-headless_shell.tar.gz
-chromium/
-firefox/
-webkit/
+# Runtime output
+logs/
+output/
+temp_captcha.png
+test_captcha_*.png
+test_detail_page.png
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# Local backups
+*.sl_bak
+local_artifacts/output/
+local_artifacts/logs/
+local_artifacts/build/
+local_artifacts/dist/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+test_captcha_page.png

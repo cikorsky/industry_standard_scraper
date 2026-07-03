@@ -1,6 +1,11 @@
 """
 验证码识别测试脚本
 """
+import sys
+from pathlib import Path
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(PROJECT_ROOT))
+
 from playwright.sync_api import sync_playwright
 from captcha_solver import CaptchaSolver
 from utils import setup_logger

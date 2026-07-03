@@ -1,7 +1,8 @@
 import sys
 import os
 # 设置 Playwright 使用系统全局浏览器缓存 (避免打包后的路径错误)
-os.environ["PLAYWRIGHT_BROWSERS_PATH"] = "0"
+if getattr(sys, 'frozen', False):
+    os.environ["PLAYWRIGHT_BROWSERS_PATH"] = "0"
 
 import logging
 import time
@@ -228,9 +229,6 @@ class MainWindow(QMainWindow):
         left_layout.addLayout(btn_layout)
         
         left_layout.addStretch()
-        main_layout.addWidget(left_scroll)
-        
-        # ==================== 右侧日志区 ====================
         main_layout.addWidget(left_scroll)
         
         # ==================== 右侧日志区 ====================

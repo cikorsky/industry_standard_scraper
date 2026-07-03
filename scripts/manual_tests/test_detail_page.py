@@ -1,6 +1,11 @@
 """
 测试脚本 - 测试单个详情页爬取
 """
+import sys
+from pathlib import Path
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(PROJECT_ROOT))
+
 from playwright.sync_api import sync_playwright
 from utils import setup_logger, clean_text
 from config import BROWSER_CONFIG

@@ -4,6 +4,7 @@
 from scraper import IndustryStandardScraper
 from utils import setup_logger, random_delay
 from config import DELAY_CONFIG, LIST_URL
+from cli_options import apply_args_to_config, parse_args
 
 logger = setup_logger("scraper_list_only")
 
@@ -76,8 +77,10 @@ class ListOnlyScraper(IndustryStandardScraper):
         finally:
             self.close_browser()
 
-def main():
+def main(argv=None):
     """主函数"""
+    args = parse_args(argv)
+    apply_args_to_config(args)
     scraper = ListOnlyScraper()
     scraper.run()
 

@@ -1,6 +1,9 @@
 #!/bin/bash
 # 使用Python 3.13测试ddddocr
 
+PROJECT_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+cd "$PROJECT_ROOT" || exit 1
+
 echo "================================"
 echo "使用Python 3.13测试ddddocr"
 echo "================================"
@@ -16,7 +19,7 @@ echo ""
 
 # 测试ddddocr
 echo "测试ddddocr验证码识别..."
-python test_captcha.py ddddocr
+python scripts/manual_tests/test_captcha.py ddddocr
 
 echo ""
 echo "================================"

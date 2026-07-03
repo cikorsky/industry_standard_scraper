@@ -1,6 +1,9 @@
 #!/bin/bash
 # 行业标准爬虫 - 演示脚本
 
+PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$PROJECT_ROOT" || exit 1
+
 echo "================================"
 echo "行业标准信息爬虫 - 演示脚本"
 echo "================================"
@@ -42,7 +45,7 @@ case $choice in
     1)
         echo ""
         echo "🧪 运行测试脚本..."
-        python test_detail_page.py
+        python scripts/manual_tests/test_detail_page.py
         echo ""
         echo "✅ 测试完成!截图已保存到: test_detail_page.png"
         ;;
@@ -50,8 +53,8 @@ case $choice in
         echo ""
         echo "🔍 测试验证码识别..."
         echo "请选择OCR引擎:"
-        echo "1. ddddocr (强烈推荐 - 成功率100%)"
-        echo "2. EasyOCR (备选 - 成功率~40%)"
+        echo "1. ddddocr (强烈推荐 - 推荐)"
+        echo "2. EasyOCR (备选 - 备选)"
         echo "3. Tesseract (传统 - 成功率较低)"
         echo "4. 人工输入 (保底)"
         read -p "请选择(1-4): " ocr_choice
@@ -66,7 +69,7 @@ case $choice in
         
         echo ""
         echo "使用OCR引擎: $ocr_engine"
-        python test_captcha.py $ocr_engine
+        python scripts/manual_tests/test_captcha.py $ocr_engine
         echo ""
         echo "✅ 测试完成!查看日志了解识别成功率"
         ;;
@@ -78,7 +81,7 @@ case $choice in
         if [ "$confirm" = "y" ]; then
             python scraper_list_only.py
             echo ""
-            echo "✅ 爬取完成!结果已保存到: output/standards.xlsx"
+            echo "✅ 爬取完成!结果默认保存到: output/ch_standards.xlsx"
         fi
         ;;
     4)
@@ -90,7 +93,7 @@ case $choice in
             python scraper.py
             echo ""
             echo "✅ 爬取完成!"
-            echo "   - 标准清单: output/standards.xlsx"
+            echo "   - 标准清单: output/ch_standards.xlsx"
             echo "   - PDF文件: output/pdfs/"
         fi
         ;;
@@ -105,7 +108,7 @@ case $choice in
         echo ""
         echo "📄 查看最新日志(按Ctrl+C退出):"
         echo "-----------------------------------"
-        tail -f logs/scraper.log
+        tail -f logs/ch_scraper.log
         ;;
     7)
         echo ""
