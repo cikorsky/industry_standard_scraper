@@ -1,3 +1,5 @@
+
+
 # 行业标准信息爬虫 (Industry Standard Scraper) 
 
 ![GUI Screenshot](assets/gui_screenshot.png)
@@ -59,6 +61,8 @@ python gui_app.py
 # 或使用脚本
 ./run_gui.sh
 ```
+
+> `./run_gui.sh` 需要项目根目录下存在已安装依赖的 `venv_py313` 虚拟环境。
 
 **启动命令行模式 (CLI):**
 ```bash
